@@ -1,72 +1,77 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getPost, posts } from "@/app/lib/data";
 
-const posts = [
-  {
-    slug: "hello-world",
-    title: "Hello World",
-    content: "Ye mera pehla blog post hai.",
-    author: "Mahroosh",
-    date: "2026-01-15",
-  },
-  {
-    slug: "tailwind-css-tips",
-    title: "Tailwind CSS Tips",
-    content: "Tailwind CSS use karne ke tips aur tricks.",
-    author: "Mahroosh",
-    date: "2026-01-20",
-  },
-  {
-    slug: "nextjs-basics",
-    title: "Next.js Basics",
-    content: "Next.js seekhne ki shuruaat.",
-    author: "Mahroosh",
-    date: "2026-01-25",
-  },
-];
-
-export async function generateStaticParams() {
-  return posts.map((post) => ({
-    slug: post.slug,
-  }));
-}
-
-export default async function BlogPost({
-  params,
-}: {
+type Props = {
   params: Promise<{ slug: string }>;
-}) {
+};
+
+// Day05/Day12: Dynamic route + generateMetadata (async params)
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const post = posts.find((p) => p.slug === slug);
+  const post = getPost(slug);
 
   if (!post) {
-    return (
-      <div className="min-h-screen flex flex-col items-center justify-center">
-        <h1 className="text-4xl font-bold mb-4">404 - Post Not Found</h1>
-        <Link href="/blog" className="text-blue-500 hover:underline">
-          ← Back to Blog
-        </Link>
-      </div>
-    );
+    return { title: "Post not found" };
+  }
+
+  return {
+    title: post.title,
+    description: post.excerpt,
+    openGraph: {
+      title: post.title,
+      description: post.excerpt,
+      type: "article",
+      publishedTime: post.date,
+    },
+  };
+}
+
+// Day05: Static params pre-generate karo
+export function generateStaticParams() {
+  return posts.map((post) => ({ slug: post.slug }));
+}
+
+// Day19: Missing post pe notFound() → custom 404 page
+export default async function BlogPostPage({ params }: Props) {
+  const { slug } = await params;
+  const post = getPost(slug);
+
+  if (!post) {
+    notFound();
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-4 py-16">
+    <article className="max-w-3xl mx-auto px-4 py-16">
       <Link
         href="/blog"
-        className="text-blue-500 hover:underline mb-8 block"
+        className="text-blue-500 hover:underline inline-block mb-6"
       >
         ← Back to Blog
       </Link>
 
-      <article>
-        <h1 className="text-4xl text-gray-600 font-bold mb-4">{post.title}</h1>
-        <div className="flex gap-4 text-gray-600 mb-8">
-          <span>By {post.author}</span>
-          <span>•</span>
-          <span>{post.date}</span>
-        </div>
-        <p className="text-lg text-gray-700 leading-relaxed">{post.content}</p>
-      </article>
-    </div>
+      <time className="text-sm text-gray-500">{post.date}</time>
+      <h1 className="font-display text-3xl md:text-4xl font-bold mt-2 mb-6">
+        {post.title}
+      </h1>
+
+      <p className="text-lg text-gray-700 dark:text-gray-300 leading-relaxed mb-6">
+        {post.excerpt}
+      </p>
+
+      <div className="prose prose-lg max-w-none text-gray-600 dark:text-gray-400 leading-relaxed">
+        <p>{post.content}</p>
+      </div>
+
+      <div className="border-t border-gray-200 dark:border-gray-700 mt-10 pt-6">
+        <Link
+          href="/blog"
+          className="bg-blue-500 text-white px-6 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+        >
+          More Posts
+        </Link>
+      </div>
+    </article>
   );
 }
